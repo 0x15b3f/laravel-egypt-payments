@@ -7,6 +7,8 @@ use EgyptPayments\Data\PaymentRequest;
 use EgyptPayments\Data\PaymentResult;
 use EgyptPayments\Data\RefundRequest;
 use EgyptPayments\Data\RefundResult;
+use EgyptPayments\Data\VoidRequest;
+use EgyptPayments\Data\VoidResult;
 use EgyptPayments\Data\WebhookEvent;
 use EgyptPayments\Enums\PaymentMethod;
 use EgyptPayments\Enums\PaymentStatus;
@@ -74,6 +76,37 @@ final class KashierGateway extends AbstractGateway
             refundId: isset($data['transactionId']) ? (string) $data['transactionId'] : null,
             amountMinor: $request->amountMinor,
             message: (string) ($data['status'] ?? 'Refund submitted'),
+            raw: $data,
+        );
+    }
+
+    /** Kashier voids through the same order endpoint as refunds; only apiOperation differs. */
+    public function void(VoidRequest $request): VoidResult
+    {
+        $orderId = $request->orderReference ?: $request->transactionId;
+
+        $response = $this->ensureSuccessful(
+            $this->client()
+                ->withHeaders([
+                    'Authorization' => $this->requireConfig('secret_key'),
+                    'api-key' => $this->requireConfig('api_key'),
+                ])
+                ->put($this->fepUrl().'/v3/orders/'.urlencode($orderId), [
+                    'apiOperation' => 'VOID',
+                ]),
+            'Kashier void',
+        );
+
+        $data = $this->json($response);
+        $status = strtoupper((string) (data_get($data, 'status') ?? data_get($data, 'response.status') ?? ''));
+
+        return new VoidResult(
+            gateway: $this->name(),
+            status: in_array($status, ['FAILURE', 'FAILED', 'DECLINED', 'REJECTED'], true)
+                ? PaymentStatus::Failed
+                : PaymentStatus::Canceled,
+            transactionId: $request->transactionId,
+            message: (string) ($status !== '' ? $status : 'Order voided'),
             raw: $data,
         );
     }

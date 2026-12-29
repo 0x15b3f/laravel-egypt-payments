@@ -7,6 +7,8 @@ use EgyptPayments\Data\PaymentRequest;
 use EgyptPayments\Data\PaymentResult;
 use EgyptPayments\Data\RefundRequest;
 use EgyptPayments\Data\RefundResult;
+use EgyptPayments\Data\VoidRequest;
+use EgyptPayments\Data\VoidResult;
 use EgyptPayments\Data\WebhookEvent;
 
 /**
@@ -26,6 +28,9 @@ interface Gateway
 
     /** Refund all or part of a paid transaction. */
     public function refund(RefundRequest $request): RefundResult;
+
+    /** Cancel an authorized transaction before it is captured. */
+    public function void(VoidRequest $request): VoidResult;
 
     /** Ask the gateway for the current state of a payment. */
     public function fetch(string $reference): PaymentResult;

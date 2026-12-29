@@ -7,6 +7,8 @@ use EgyptPayments\Data\PaymentRequest;
 use EgyptPayments\Data\PaymentResult;
 use EgyptPayments\Data\RefundRequest;
 use EgyptPayments\Data\RefundResult;
+use EgyptPayments\Data\VoidRequest;
+use EgyptPayments\Data\VoidResult;
 use EgyptPayments\Exceptions\GatewayRequestException;
 use EgyptPayments\Exceptions\PaymentException;
 use EgyptPayments\Exceptions\UnsupportedOperationException;
@@ -38,8 +40,7 @@ abstract class AbstractGateway implements Gateway
         throw UnsupportedOperationException::forGateway($this->name(), 'payment lookups');
     }
 
-    /** @param  array<string, mixed>  $payload */
-    public function void(array $payload): void
+    public function void(VoidRequest $request): VoidResult
     {
         throw UnsupportedOperationException::forGateway($this->name(), 'voids');
     }

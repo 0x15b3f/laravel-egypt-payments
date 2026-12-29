@@ -5,6 +5,7 @@ namespace EgyptPayments\Tests\Feature;
 use EgyptPayments\Data\Customer;
 use EgyptPayments\Data\PaymentRequest;
 use EgyptPayments\Data\RefundRequest;
+use EgyptPayments\Data\VoidRequest;
 use EgyptPayments\Enums\PaymentStatus;
 use EgyptPayments\Tests\TestCase;
 
@@ -68,6 +69,24 @@ class PaymobGatewayTest extends TestCase
         $recorded = $http->recorded();
         $this->assertSame('https://accept.paymob.com/api/acceptance/void_refund/refund', $recorded[0][0]->url());
         $this->assertSame('5000', $recorded[0][0]->data()['amount_cents']);
+    }
+
+    public function test_it_voids_a_transaction(): void
+    {
+        $http = $this->fakeHttp([
+            'accept.paymob.com/*' => $this->response(['id' => 901, 'is_voided' => true, 'success' => true]),
+        ]);
+
+        $result = $this->manager($http)->gateway('paymob')->void(VoidRequest::for('777'));
+
+        $this->assertSame(PaymentStatus::Canceled, $result->status);
+        $this->assertTrue($result->isSuccessful());
+        $this->assertSame('777', $result->transactionId);
+
+        $recorded = $http->recorded();
+        $this->assertSame('https://accept.paymob.com/api/acceptance/void_refund/void', $recorded[0][0]->url());
+        $this->assertSame('Token sk_test_paymob', $recorded[0][0]->header('Authorization')[0]);
+        $this->assertSame(['transaction_id' => '777'], $recorded[0][0]->data());
     }
 
     public function test_it_maps_a_declined_transaction(): void

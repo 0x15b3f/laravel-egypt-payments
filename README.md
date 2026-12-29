@@ -119,14 +119,14 @@ Change the path or add middleware:
 
 ## Capabilities
 
-| Gateway | Hosted checkout | Payment request | Refund | Partial refund | Status | Methods |
-| --- | --- | --- | --- | --- | --- | --- |
-| Paymob | yes | yes (checkout link) | yes | yes | yes | cards, wallets, BNPL, kiosk |
-| Kashier | yes | yes (session link) | yes | yes | yes | cards, wallets, InstaPay, BNPL |
-| Fawry | yes | yes (reference number) | yes | yes | yes | Fawry reference, cards, wallets, ValU |
-| Geidea | embedded only | no | no | no | no | cards, wallets, BNPL, installments |
-| Stripe | yes | yes | yes | yes | yes | cards, Apple Pay |
-| Fake | yes | yes | yes | yes | yes | anything (no network) |
+| Gateway | Hosted checkout | Payment request | Refund | Partial refund | Void | Status | Methods |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Paymob | yes | yes (checkout link) | yes | yes | yes | yes | cards, wallets, BNPL, kiosk |
+| Kashier | yes | yes (session link) | yes | yes | yes | yes | cards, wallets, InstaPay, BNPL |
+| Fawry | yes | yes (reference number) | yes | yes | no | yes | Fawry reference, cards, wallets, ValU |
+| Geidea | embedded only | no | no | no | no | no | cards, wallets, BNPL, installments |
+| Stripe | yes | yes | yes | yes | no | yes | cards, Apple Pay |
+| Fake | yes | yes | yes | yes | no | yes | anything (no network) |
 
 Ask a driver at runtime:
 
@@ -189,7 +189,7 @@ STRIPE_WEBHOOK_SECRET=
 
 Docs: [credentials](https://developers.paymob.com/paymob-docs/need-help/setup-guides/getting-integration-credentials) · [create intention](https://developers.paymob.com/paymob-docs/intention-apis/create-intention.md) · [Unified Checkout](https://developers.paymob.com/paymob-docs/checkout-experiences/unified-checkout-redirection.md) · [refund](https://developers.paymob.com/paymob-docs/developers/manage-payment-apis/refund) · [void](https://developers.paymob.com/paymob-docs/developers/manage-payment-apis/void) · [transaction inquiry](https://developers.paymob.com/paymob-docs/developers/transaction-inquiry-apis/transaction-inquiry/by-transaction-id) · [HMAC for callbacks](https://developers.paymob.com/paymob-docs/developers/webhook-callbacks-and-hmac/hmac/hmac-transaction-callback) · [callback types](https://developers.paymob.com/paymob-docs/developers/webhook-callbacks-and-hmac/transaction-callbacks)
 
-Notes: the driver posts to `POST /v1/intention/` with `Authorization: Token <secret key>`, redirects to `https://eg.checkout.paymob.com/?publicKey=…&clientSecret=…`, refunds through `/api/acceptance/void_refund/refund`, looks up through `/api/acceptance/transactions/{id}`, and verifies the callback HMAC-SHA512 over Paymob's fixed field order (a test asserts the exact string printed in Paymob's docs). Test and live keys only work with integration IDs of the same mode.
+Notes: the driver posts to `POST /v1/intention/` with `Authorization: Token <secret key>`, redirects to `https://eg.checkout.paymob.com/?publicKey=…&clientSecret=…`, refunds through `/api/acceptance/void_refund/refund`, voids through `/api/acceptance/void_refund/void` with the same token and only `transaction_id`, looks up through `/api/acceptance/transactions/{id}`, and verifies the callback HMAC-SHA512 over Paymob's fixed field order (a test asserts the exact string printed in Paymob's docs). Test and live keys only work with integration IDs of the same mode.
 
 ### Kashier
 

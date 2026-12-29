@@ -7,6 +7,8 @@ use EgyptPayments\Data\PaymentRequest;
 use EgyptPayments\Data\PaymentResult;
 use EgyptPayments\Data\RefundRequest;
 use EgyptPayments\Data\RefundResult;
+use EgyptPayments\Data\VoidRequest;
+use EgyptPayments\Data\VoidResult;
 use EgyptPayments\Data\WebhookEvent;
 use EgyptPayments\Enums\PaymentMethod;
 use EgyptPayments\Enums\PaymentStatus;
@@ -158,6 +160,34 @@ final class PaymobGateway extends AbstractGateway
             refundId: isset($data['id']) ? (string) $data['id'] : null,
             amountMinor: isset($data['amount_cents']) ? (int) $data['amount_cents'] : $request->amountMinor,
             message: $data['data']['message'] ?? 'Refund submitted',
+            raw: $data,
+        );
+    }
+
+    /**
+     * Voids sit next to refunds on the same endpoint family: same token, same
+     * transaction id, no amount (a void cancels the whole authorization).
+     */
+    public function void(VoidRequest $request): VoidResult
+    {
+        $response = $this->ensureSuccessful(
+            $this->client()
+                ->withToken($this->requireConfig('secret_key'), 'Token')
+                ->post($this->baseUrl().'/api/acceptance/void_refund/void', [
+                    'transaction_id' => $request->transactionId,
+                ]),
+            'Paymob void',
+        );
+
+        $data = $this->json($response);
+        $voided = $this->bool($data['is_voided'] ?? false);
+        $declined = ! $voided && array_key_exists('success', $data) && ! $this->bool($data['success']);
+
+        return new VoidResult(
+            gateway: $this->name(),
+            status: $declined ? PaymentStatus::Failed : PaymentStatus::Canceled,
+            transactionId: $request->transactionId,
+            message: data_get($data, 'data.message') ?? 'Transaction voided',
             raw: $data,
         );
     }
